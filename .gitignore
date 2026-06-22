@@ -1,0 +1,28 @@
+# ---- .NET ----
+bin/
+obj/
+*.user
+[Dd]ebug/
+[Rr]elease/
+.vs/
+
+# Calculation audit logs (generated at runtime)
+logs/
+**/logs/
+
+# ---- Node / Vite ----
+node_modules/
+frontend/dist/
+*.local
+
+# ---- Editor / OS ----
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# ---- Claude Code local config ----
+.claude/
+
+# ---- Local-only notes (never committed) ----
+*.local.md

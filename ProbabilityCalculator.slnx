@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ProbabilityCalculator.Api/ProbabilityCalculator.Api.csproj" />
+    <Project Path="src/ProbabilityCalculator.Core/ProbabilityCalculator.Core.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ProbabilityCalculator.Tests/ProbabilityCalculator.Tests.csproj" />
+  </Folder>
+</Solution>

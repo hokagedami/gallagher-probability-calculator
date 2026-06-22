@@ -1,0 +1,17 @@
+# Keep the build context small and reproducible.
+**/bin
+**/obj
+**/logs
+**/node_modules
+**/dist
+.git
+.vs
+.vscode
+.idea
+.claude
+tests
+frontend
+postman
+docs
+**/*.user
+**/.DS_Store

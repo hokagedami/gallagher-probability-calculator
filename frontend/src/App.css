@@ -1,0 +1,178 @@
+.app {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem;
+}
+
+/* Make room for the fixed banner so it never overlaps the calculator. */
+.app--offline {
+  padding-top: 4rem;
+}
+
+.connection-banner {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 1000;
+  padding: 0.7rem 1rem;
+  text-align: center;
+  font-weight: 600;
+  color: #fff;
+  background: #dc2626;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.calculator {
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 2rem;
+  border-radius: 12px;
+  border: 1px solid rgba(128, 128, 128, 0.3);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.calculator h1 {
+  margin: 0 0 0.5rem;
+  font-size: 1.4rem;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  text-align: left;
+}
+
+.field label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.field input,
+.field select {
+  padding: 0.5rem 0.6rem;
+  font-size: 1rem;
+  border-radius: 6px;
+  border: 1px solid rgba(128, 128, 128, 0.5);
+}
+
+.input-wrap {
+  position: relative;
+}
+
+/* Leave room for the clear (×) button so the value never sits under it. */
+.input-wrap input {
+  width: 100%;
+  box-sizing: border-box;
+  padding-right: 2.2rem;
+}
+
+.clear-button {
+  position: absolute;
+  top: 50%;
+  right: 0.5rem;
+  transform: translateY(-50%);
+  width: 1.4rem;
+  height: 1.4rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: 1.05rem;
+  line-height: 1;
+  cursor: pointer;
+  color: inherit;
+  border: none;
+  border-radius: 50%;
+  background: rgba(128, 128, 128, 0.25);
+}
+
+.clear-button:hover {
+  background: rgba(128, 128, 128, 0.45);
+}
+
+/* Warning tooltip shown when an invalid character is blocked. */
+.input-tooltip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 5;
+  padding: 0.4rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #fff;
+  background: #b45309;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.input-tooltip::before {
+  content: '';
+  position: absolute;
+  bottom: 100%;
+  left: 14px;
+  border: 5px solid transparent;
+  border-bottom-color: #b45309;
+}
+
+/* Direct child only: the primary submit button, not nested buttons like the clear (×). */
+.calculator > button {
+  padding: 0.6rem 1rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  border-radius: 6px;
+  border: none;
+  background: #4f46e5;
+  color: #fff;
+}
+
+.calculator > button:disabled,
+.calculator select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.result {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: rgba(34, 197, 94, 0.12);
+  font-size: 1.1rem;
+}
+
+.error {
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 6px;
+  background: rgba(239, 68, 68, 0.12);
+  color: #b91c1c;
+}
+
+.error-boundary {
+  max-width: 420px;
+  margin: 4rem auto;
+  padding: 2rem;
+  text-align: center;
+  border-radius: 12px;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.error-boundary button {
+  margin-top: 1rem;
+  padding: 0.6rem 1.2rem;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  border-radius: 6px;
+  background: #4f46e5;
+  color: #fff;
+}

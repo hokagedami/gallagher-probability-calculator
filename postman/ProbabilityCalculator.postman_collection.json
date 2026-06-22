@@ -1,0 +1,665 @@
+{
+  "info": {
+    "_postman_id": "b6f3c9a1-2d44-4f7e-9a1b-7c0e5d2f8a10",
+    "name": "Probability Calculator API",
+    "description": "Postman collection for the Probability Calculator backend.\n\n## Endpoints\n- `GET /health` — liveness probe.\n- `GET /api/v1/operations` — available operations (drives the UI dropdown).\n- `POST /api/v1/calculations` — runs an operation over two probabilities.\n\n## Operations\n- **combinedWith**: `P(A) · P(B)`\n- **either**: `P(A) + P(B) − P(A)·P(B)`\n\n## Uniform response envelope\nEvery response uses the same shape:\n```jsonc\n// success\n{ \"success\": true, \"data\": { /* payload */ }, \"error\": null }\n// failure\n{ \"success\": false, \"data\": null, \"error\": { \"message\": \"…\", \"fields\": { /* optional */ } } }\n```\n\n## How to use\n1. Import this collection and the `ProbabilityCalculator.local.postman_environment.json` environment.\n2. Start the API (`dotnet run --project src/ProbabilityCalculator.Api`).\n3. Select the **Probability Calculator — Local** environment (or rely on the collection's `baseUrl` default of `http://localhost:5284`).\n4. Run individual requests, or run the whole collection with the Collection Runner — every request has tests.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5284",
+      "type": "string"
+    }
+  ],
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Runs after every request in the collection.",
+          "pm.test('Response time is reasonable (< 2000ms)', function () {",
+          "  pm.expect(pm.response.responseTime).to.be.below(2000);",
+          "});"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Liveness probe",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": ["{{baseUrl}}"],
+              "path": ["health"]
+            },
+            "description": "Liveness/readiness probe used by load balancers and uptime monitoring."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Reports healthy', function () { pm.expect(body.status).to.eql('healthy'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Operations",
+      "item": [
+        {
+          "name": "List operations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/operations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "operations"]
+            },
+            "description": "Lists available operations. The frontend uses this to populate its dropdown, so adding an operation server-side requires no frontend change."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response;",
+                  "pm.test('Status is 200', function () { res.to.have.status(200); });",
+                  "pm.test('Content-Type is JSON', function () { pm.expect(res.headers.get('Content-Type')).to.include('application/json'); });",
+                  "const body = res.json();",
+                  "pm.test('Envelope: success true, error null', function () {",
+                  "  pm.expect(body.success).to.be.true;",
+                  "  pm.expect(body.error).to.be.null;",
+                  "});",
+                  "pm.test('Data is a non-empty array', function () {",
+                  "  pm.expect(body.data).to.be.an('array').that.is.not.empty;",
+                  "});",
+                  "pm.test('Includes combinedWith and either', function () {",
+                  "  const keys = body.data.map(function (o) { return o.key; });",
+                  "  pm.expect(keys).to.include.members(['combinedWith', 'either']);",
+                  "});",
+                  "pm.test('Each operation has key and displayName', function () {",
+                  "  body.data.forEach(function (op) {",
+                  "    pm.expect(op).to.have.property('key').that.is.a('string').and.not.empty;",
+                  "    pm.expect(op).to.have.property('displayName').that.is.a('string').and.not.empty;",
+                  "  });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Calculations — success",
+      "item": [
+        {
+          "name": "CombinedWith — 0.5 × 0.5 = 0.25",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operation\": \"combinedWith\",\n  \"a\": 0.5,\n  \"b\": 0.5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "The brief's worked example for CombinedWith: P(A)·P(B)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response;",
+                  "pm.test('Status is 200', function () { res.to.have.status(200); });",
+                  "pm.test('Content-Type is JSON', function () { pm.expect(res.headers.get('Content-Type')).to.include('application/json'); });",
+                  "const body = res.json();",
+                  "pm.test('Envelope: success true, error null', function () {",
+                  "  pm.expect(body.success).to.be.true;",
+                  "  pm.expect(body.error).to.be.null;",
+                  "});",
+                  "pm.test('Result is 0.25', function () { pm.expect(body.data.result).to.eql(0.25); });",
+                  "pm.test('Echoes the inputs', function () {",
+                  "  pm.expect(body.data.operation).to.eql('combinedWith');",
+                  "  pm.expect(body.data.a).to.eql(0.5);",
+                  "  pm.expect(body.data.b).to.eql(0.5);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Either — 0.5 ⊕ 0.5 = 0.75",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operation\": \"either\",\n  \"a\": 0.5,\n  \"b\": 0.5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "The brief's worked example for Either: P(A)+P(B)−P(A)·P(B)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Envelope: success true', function () { pm.expect(body.success).to.be.true; pm.expect(body.error).to.be.null; });",
+                  "pm.test('Result is 0.75', function () { pm.expect(body.data.result).to.eql(0.75); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CombinedWith — boundary 0 × 1 = 0",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operation\": \"combinedWith\",\n  \"a\": 0,\n  \"b\": 1\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "Boundary inputs 0 and 1 are valid probabilities."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Result is 0', function () { pm.expect(body.data.result).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Either — boundary 1 ⊕ 0 = 1",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operation\": \"either\",\n  \"a\": 1,\n  \"b\": 0\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "Boundary inputs 1 and 0."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Result is 1', function () { pm.expect(body.data.result).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CombinedWith — decimal precision 0.1 × 0.2 = 0.02",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operation\": \"combinedWith\",\n  \"a\": 0.1,\n  \"b\": 0.2\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "Demonstrates the backend's use of `decimal`: 0.1 × 0.2 is exactly 0.02 (binary doubles would give 0.020000000000000004)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Result is exactly 0.02 (no float drift)', function () { pm.expect(body.data.result).to.eql(0.02); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Either — decimal precision 0.1 ⊕ 0.2 = 0.28",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operation\": \"either\",\n  \"a\": 0.1,\n  \"b\": 0.2\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "0.1 + 0.2 − 0.02 = 0.28 exactly."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Result is exactly 0.28', function () { pm.expect(body.data.result).to.eql(0.28); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Case-insensitive operation key — EITHER",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operation\": \"EITHER\",\n  \"a\": 0.5,\n  \"b\": 0.5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "Operation keys are resolved case-insensitively."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status is 200', function () { pm.response.to.have.status(200); });",
+                  "pm.test('Result is 0.75', function () { pm.expect(body.data.result).to.eql(0.75); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Calculations — validation errors",
+      "item": [
+        {
+          "name": "Out of range — a = 1.1",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operation\": \"either\",\n  \"a\": 1.1,\n  \"b\": 0.5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "Probabilities must be in [0, 1]; 1.1 is rejected with the offending field named."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const res = pm.response;",
+                  "pm.test('Status is 400', function () { res.to.have.status(400); });",
+                  "const body = res.json();",
+                  "pm.test('Envelope: failure', function () {",
+                  "  pm.expect(body.success).to.be.false;",
+                  "  pm.expect(body.data).to.be.null;",
+                  "  pm.expect(body.error).to.be.an('object');",
+                  "  pm.expect(body.error.message).to.be.a('string').and.not.empty;",
+                  "});",
+                  "pm.test('Names field A', function () { pm.expect(body.error.fields).to.have.property('A'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Negative — a = -0.1",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operation\": \"combinedWith\",\n  \"a\": -0.1,\n  \"b\": 0.5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "Negative probabilities are rejected."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Failure naming field A', function () {",
+                  "  pm.expect(body.success).to.be.false;",
+                  "  pm.expect(body.error.fields).to.have.property('A');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing field — b absent",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operation\": \"either\",\n  \"a\": 0.5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "A missing probability is reported (not silently treated as 0)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Failure naming field B', function () {",
+                  "  pm.expect(body.success).to.be.false;",
+                  "  pm.expect(body.error.fields).to.have.property('B');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Non-numeric — a = \"abc\"",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operation\": \"either\",\n  \"a\": \"abc\",\n  \"b\": 0.5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "An unparseable body is caught by the global exception handler and returned as a 400 envelope."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Failure envelope with a message', function () {",
+                  "  pm.expect(body.success).to.be.false;",
+                  "  pm.expect(body.data).to.be.null;",
+                  "  pm.expect(body.error.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown operation — \"nope\"",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operation\": \"nope\",\n  \"a\": 0.5,\n  \"b\": 0.5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "An unknown operation key is rejected with the Operation field named."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Names the Operation field', function () {",
+                  "  pm.expect(body.success).to.be.false;",
+                  "  pm.expect(body.error.fields).to.have.property('Operation');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing operation — empty string",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operation\": \"\",\n  \"a\": 0.5,\n  \"b\": 0.5\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "A blank operation is rejected."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Names the Operation field', function () {",
+                  "  pm.expect(body.success).to.be.false;",
+                  "  pm.expect(body.error.fields).to.have.property('Operation');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Both fields invalid — a = 2, b = -1",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operation\": \"either\",\n  \"a\": 2,\n  \"b\": -1\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "Multiple invalid inputs are reported together so the client can fix everything at once."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test('Status is 400', function () { pm.response.to.have.status(400); });",
+                  "pm.test('Names both fields A and B', function () {",
+                  "  pm.expect(body.success).to.be.false;",
+                  "  pm.expect(body.error.fields).to.have.property('A');",
+                  "  pm.expect(body.error.fields).to.have.property('B');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "HTTP semantics",
+      "item": [
+        {
+          "name": "Wrong method — GET /calculations → 405",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/calculations",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "calculations"]
+            },
+            "description": "The calculations endpoint only accepts POST."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 405 Method Not Allowed', function () { pm.response.to.have.status(405); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Unknown route → 404",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/does-not-exist",
+              "host": ["{{baseUrl}}"],
+              "path": ["api", "v1", "does-not-exist"]
+            },
+            "description": "Unknown routes return 404."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404 Not Found', function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

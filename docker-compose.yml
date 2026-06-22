@@ -1,0 +1,56 @@
+# Local full-stack: API + SPA + Seq (log server).
+#
+#   docker compose up --build
+#
+# Then:
+#   Frontend  → http://localhost:8080
+#   API       → http://localhost:5284  (Swagger at /swagger)
+#   Seq UI    → http://localhost:5341  (structured logs from the API)
+name: probability-calculator
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: src/ProbabilityCalculator.Api/Dockerfile
+    container_name: pc-api
+    ports:
+      - "5284:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # The SPA (served from :8080) calls the API cross-origin — allow that origin.
+      Cors__AllowedOrigins__0: "http://localhost:8080"
+      # In-network Seq ingestion endpoint (Seq listens on port 80 in the container).
+      Seq__ServerUrl: "http://seq"
+    volumes:
+      - api-logs:/app/logs
+    depends_on:
+      - seq
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: pc-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+
+  seq:
+    image: datalust/seq:latest
+    container_name: pc-seq
+    environment:
+      ACCEPT_EULA: "Y"
+      # Newer Seq images refuse to start on first run without an admin password unless
+      # authentication is explicitly disabled. Fine for a local log-viewing container.
+      # (This flag is a real boolean — "true" — unlike ACCEPT_EULA which takes "Y".)
+      SEQ_FIRSTRUN_NOAUTHENTICATION: "true"
+    ports:
+      - "5341:80" # Seq UI + ingestion
+    volumes:
+      - seq-data:/data
+
+volumes:
+  api-logs:
+  seq-data:
